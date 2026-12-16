@@ -380,6 +380,78 @@ def test_workflow_rejects_mismatched_proposal_alert():
     assert result["proposal"]["alert_id"] == "ALERT-9999"
     assert len(client.calls) == 3
 
+
+def test_workflow_rejects_context_policy_rejection(monkeypatch):
+    from agent.tools import maintenance_action_evaluation
+
+    monkeypatch.setattr(
+        maintenance_action_evaluation,
+        "evaluate_action_with_context",
+        lambda action, investigation: {
+            "decision": "rejected",
+            "reason": "invalid or missing alert severity",
+        },
+    )
+
+    class FakeClient:
+        def __init__(self):
+            self.calls = []
+
+        def converse(self, **kwargs):
+            self.calls.append(kwargs)
+
+            if len(self.calls) == 1:
+                return make_evidence_tool_response()
+
+            if len(self.calls) == 2:
+                return {
+                    "stopReason": "end_turn",
+                    "output": {
+                        "message": {
+                            "role": "assistant",
+                            "content": [{"text": "Investigation complete."}],
+                        }
+                    },
+                }
+
+            return {
+                "stopReason": "tool_use",
+                "output": {
+                    "message": {
+                        "role": "assistant",
+                        "content": [
+                            {
+                                "toolUse": {
+                                    "toolUseId": "proposal-ctx",
+                                    "name": "submit_maintenance_action_proposal",
+                                    "input": {
+                                        "alert_id": "ALERT-0001",
+                                        "proposed_action": "request_expert_review",
+                                        "reason": "Expert inspection required.",
+                                    },
+                                }
+                            }
+                        ],
+                    }
+                },
+            }
+
+    client = FakeClient()
+
+    result = run_investigation_workflow(
+        client=client,
+        model_id="test-model",
+        alert_id="ALERT-0001",
+        execution_context={"reference_timestamp": "2026-11-10T18:00:00Z"},
+    )
+
+    assert result["status"] == "rejected"
+    assert result["policy_result"]["status"] == "rejected"
+    assert result["policy_result"]["reason"] == "invalid or missing alert severity"
+    assert result["authorization_assessment"] is None
+    assert len(client.calls) == 3
+
+
 def test_workflow_rejects_mismatched_evidence_asset():
     class FakeClient:
         def __init__(self):
