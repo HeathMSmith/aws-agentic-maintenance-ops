@@ -1,10 +1,10 @@
-
 """Validate and format consumer-facing maintenance investigation responses."""
 
 from agent.bedrock.authorization_assessment import build_authorization_assessment
 from agent.bedrock.maintenance_window_assessment import (
     build_maintenance_window_assessment,
 )
+
 
 def rejected_response(reason: str) -> dict:
     """Return a standardized consumer-facing rejection response."""
@@ -14,13 +14,15 @@ def rejected_response(reason: str) -> dict:
         "reason": reason,
     }
 
+
 def is_valid_workflow_status(result: object) -> bool:
     """Check that the workflow returned a recognized status."""
 
-    return (
-        isinstance(result, dict)
-        and result.get("status") in ("evaluated", "rejected")
+    return isinstance(result, dict) and result.get("status") in (
+        "evaluated",
+        "rejected",
     )
+
 
 def is_valid_authorization_assessment(
     assessment: object,
@@ -51,6 +53,7 @@ def is_valid_authorization_assessment(
 
     return assessment == expected
 
+
 def is_valid_maintenance_window_assessment(
     assessment: object,
     reference_timestamp: str,
@@ -75,6 +78,8 @@ def is_valid_maintenance_window_assessment(
     )
 
     return assessment == expected
+
+
 def is_valid_proposal_action(proposal: object) -> bool:
     """Check that a workflow proposal contains a non-empty action."""
 
@@ -83,6 +88,7 @@ def is_valid_proposal_action(proposal: object) -> bool:
         and isinstance(proposal.get("proposed_action"), str)
         and bool(proposal["proposed_action"].strip())
     )
+
 
 def evaluated_response(
     alert_id: str,
