@@ -86,8 +86,38 @@ def test_unsupported_action_remains_rejected():
         "restart_equipment",
     )
 
-    assert result["status"] == "evaluated"
+    assert result["status"] == "rejected"
     assert result["policy_decision"]["decision"] == "rejected"
+
+
+def test_context_policy_rejection_returns_rejected_status(monkeypatch):
+    from agent.tools import maintenance_action_evaluation
+
+    monkeypatch.setattr(
+        maintenance_action_evaluation,
+        "evaluate_action_with_context",
+        lambda action, investigation: {
+            "decision": "rejected",
+            "reason": "invalid or missing alert severity",
+        },
+    )
+
+    result = evaluate_structured_action_proposal(
+        {"status": "complete"},
+        "ALERT-0001",
+        {
+            "alert_id": "ALERT-0001",
+            "proposed_action": "request_expert_review",
+            "reason": "Expert inspection required.",
+        },
+    )
+
+    assert result["status"] == "rejected"
+    assert result["reason"] == "invalid or missing alert severity"
+    assert result["policy_decision"] == {
+        "decision": "rejected",
+        "reason": "invalid or missing alert severity",
+    }
 
 
 def test_model_text_cannot_override_policy_decision():

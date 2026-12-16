@@ -35,6 +35,16 @@ def evaluate_conversation_action(
 
     decision = evaluation["policy_decision"]
 
+    if decision.get("decision") == "rejected":
+        return {
+            "status": "rejected",
+            "reason": decision.get("reason", "policy rejected the proposed action"),
+            "alert_id": evaluation["alert_id"],
+            "asset_id": evaluation["asset_id"],
+            "proposed_action": evaluation["action"],
+            "policy_decision": decision,
+        }
+
     return {
         "status": "evaluated",
         "alert_id": evaluation["alert_id"],
